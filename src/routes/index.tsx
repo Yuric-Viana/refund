@@ -1,6 +1,6 @@
 import { BrowserRouter } from "react-router";
 
-import { AuthRoute } from "./auth-routes";
+import { AuthRoute } from "./AuthRoutes";
 
 export function Routes() {
     return (

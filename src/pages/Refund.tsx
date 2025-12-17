@@ -1,38 +1,123 @@
+import { Controller, useForm } from "react-hook-form"
+
 import { CATEGORIES_KEYS, CATEGORIES } from "../utils/categories"
 
 import { Input } from "../components/Input"
 import { Select } from "../components/Select"
 import { useState } from "react"
 import { Upload } from "../components/Upload"
+import { Button } from "../components/Button"
+
+import { yupResolver } from "@hookform/resolvers/yup"
+import * as yup from "yup"
+
+const schema: yup.ObjectSchema<FormData> = yup.object({
+    name: yup.string().required("Nome é obrigatório."),
+    category: yup.string().required("Selecione uma categoria."),
+    value: yup.number().required().positive("O valor deve ser positivo.").transform((value, originalValue) => originalValue === "" ? undefined : value),
+    upload: yup.mixed<File>().nullable().required("Insira o comprovante").test("fileSize", "O arquivo é muito grande", (value) => {
+        return value ? value.size <= (5 * 1024 * 1024) : true
+    })
+})
+
+type FormData = {
+    name: string
+    category: string
+    value: number
+    upload: File | null
+}
 
 export function Refund() {
-    const [category, setCategory] = useState("")
-    console.log(CATEGORIES);
+    const [isLoading, setIsLoading] = useState(false)
+
+    const { control, watch, handleSubmit, formState: { errors } } = useForm<FormData>({
+        defaultValues: {
+            name: "",
+            category: "",
+            value: 0,
+            upload: null
+        },
+        resolver: yupResolver(schema)
+    })
+
+    const uploadValue = watch("upload")
+
+    function onSubmit(data: FormData) {
+        console.log(data);
+    }
 
     return (
-        <form className="w-full bg-gray-500 rounded-xl p-10 gap-6 flex flex-col lg:min-w-[512px]">
+        <form onSubmit={handleSubmit(onSubmit)} className="w-full bg-gray-500 rounded-xl p-10 gap-6 flex flex-col lg:min-w-[512px]">
             <header>
                 <h1 className="font-bold text-gray-100 text-xl">Solicitação de reembolso</h1>
                 <p className="text-gray-200 text-sm mt-2 mb-4">Dados da despesa para solicitar reembolso. </p>
             </header>
 
-            <Input required legend="Nome da Solicitação" />
+            <div>
+                <Controller
+                    control={control}
+                    name="name"
+                    render={({ field }) => <Input legend="Nome da Solicitação"{...field} />}
+                />
 
-            <div className="flex gap-4">
-                <Select required legend="Categoria" value={category} onChange={(e) => setCategory(e.target.value)}>
-                    {
-                        CATEGORIES_KEYS.map((category) => (
-                            <option key={category} value={category}>
-                                {CATEGORIES[category].name}
-                            </option>
-                        ))
-                    }
-                </Select>
-
-                <Input required legend="Valor" />
+                {errors.name?.message && <span className="text-red-400 text-sm">{errors.name.message}</span>}
             </div>
 
-            <Upload />
+
+            <div className="flex gap-4">
+                <div className="flex-1">
+                    <Controller
+                        name="category"
+                        control={control}
+                        render={({ field }) => (
+                            <Select legend="Categoria" {...field} >
+                                {
+                                    CATEGORIES_KEYS.map((category) => (
+                                        <option key={category} value={category}>
+                                            {CATEGORIES[category].name}
+                                        </option>
+                                    ))
+                                }
+                            </Select>
+                        )}
+                    />
+
+                    {errors.category?.message && <span className="text-red-400 text-sm">{errors.category.message}</span>}
+                </div>
+
+                <div>
+                    <Controller
+                        name="value"
+                        control={control}
+                        render={({ field }) => <Input legend="Valor" {...field} />}
+                    />
+
+                    {errors.value?.message && <span className="text-red-400 text-sm">{errors.value.message}</span>}
+                </div>
+            </div>
+
+            <div>
+                <Controller
+                    name="upload"
+                    control={control}
+                    render={({ field: { onChange } }) => (
+                        <Upload
+                            filename={uploadValue ? uploadValue.name : undefined}
+                            onChange={(e) => {
+                                const file = e.target.files?.[0] ?? null
+
+                                onChange(file)
+                            }}
+                        />
+                    )}
+                />
+
+                {errors.upload?.message && <span className="text-red-400 text-sm">{errors.upload.message}</span>}
+            </div>
+
+            <Button type="submit" isLoading={isLoading}>
+                Enviar
+            </Button>
         </form>
     )
 }

@@ -3,6 +3,7 @@ import { CATEGORIES_KEYS, CATEGORIES } from "../utils/categories"
 import { Input } from "../components/Input"
 import { Select } from "../components/Select"
 import { useState } from "react"
+import { Upload } from "../components/Upload"
 
 export function Refund() {
     const [category, setCategory] = useState("")
@@ -17,15 +18,21 @@ export function Refund() {
 
             <Input required legend="Nome da Solicitação" />
 
-            <Select required legend="Categoria" value={category} onChange={(e) => setCategory(e.target.value)}>
-                {
-                    CATEGORIES_KEYS.map((category) => (
-                        <option key={category} value={category}>
-                            {CATEGORIES[category].name}
-                        </option>
-                    ))
-                }
-            </Select>
+            <div className="flex gap-4">
+                <Select required legend="Categoria" value={category} onChange={(e) => setCategory(e.target.value)}>
+                    {
+                        CATEGORIES_KEYS.map((category) => (
+                            <option key={category} value={category}>
+                                {CATEGORIES[category].name}
+                            </option>
+                        ))
+                    }
+                </Select>
+
+                <Input required legend="Valor" />
+            </div>
+
+            <Upload />
         </form>
     )
 }

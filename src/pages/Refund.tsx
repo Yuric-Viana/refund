@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router"
+
 import { Controller, useForm } from "react-hook-form"
 
 import { CATEGORIES_KEYS, CATEGORIES } from "../utils/categories"
@@ -40,10 +42,12 @@ export function Refund() {
         resolver: yupResolver(schema)
     })
 
+    const navigate = useNavigate()
+
     const uploadValue = watch("upload")
 
     function onSubmit(data: FormData) {
-        console.log(data);
+        navigate("/confirm", { state: { fromSubmit: true } })
     }
 
     return (

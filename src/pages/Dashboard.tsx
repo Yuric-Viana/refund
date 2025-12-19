@@ -5,11 +5,15 @@ import searchSvg from "../assets/search.svg"
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup"
 
-import { Input } from "../components/Input";
+import { RefundItem, type RefundItemProps } from "../components/RefundItem";
+import { Pagination } from "../components/Pagination";
 import { Button } from "../components/Button";
-import { RefundItem } from "../components/RefundItem";
-import { CATEGORIES } from "../utils/categories";
+import { Input } from "../components/Input";
+
 import { formatCurrency } from "../utils/formatCurrency";
+import { CATEGORIES } from "../utils/categories";
+
+import { useState } from "react";
 
 const REFUND_EXAMPLE = {
     id: "1",
@@ -28,6 +32,10 @@ type FormData = {
 }
 
 export function Dashboard() {
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(10);
+    const [refunds, setRefunds] = useState<RefundItemProps[]>([REFUND_EXAMPLE]);
+
     const { control, handleSubmit } = useForm<FormData>(
         {
             defaultValues: {
@@ -39,6 +47,22 @@ export function Dashboard() {
     function fetchRefund(data: FormData) {
         console.log(data.name);
 
+    }
+
+    function handlePagination(action: "next" | "previous") {
+      setPage((prevPage) => {
+        if (action === "next" && prevPage < totalPages) {
+            return prevPage + 1;
+        }
+
+        if (action === "previous" && prevPage > 1) {
+            return prevPage - 1;
+        }
+
+        return prevPage
+      })
+
+        return page
     }
 
     return (
@@ -56,9 +80,16 @@ export function Dashboard() {
                 </Button>
             </form>
 
-            <div className="mt-6 flex flex-col gap-4 max-h-[342px] overflow-y-scroll">
-                <RefundItem data={REFUND_EXAMPLE} />
+            <div className="my-6 flex flex-col gap-4 max-h-[342px] overflow-y-scroll">
+                {
+                    refunds.map((item) => (
+                        <RefundItem data={item} href={`/refund/${item.id}`} />
+                    ))
+                }
+
             </div>
+
+            <Pagination current={page} total={totalPages} onPrevious={() => handlePagination("previous")} onNext={() => handlePagination("next")} />
         </div>
     )
 }

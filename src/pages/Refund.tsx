@@ -19,7 +19,7 @@ const schema: yup.ObjectSchema<FormData> = yup.object({
     name: yup.string().required("Nome é obrigatório."),
     category: yup.string().required("Selecione uma categoria."),
     value: yup.number().required().positive("O valor deve ser positivo.").transform((value, originalValue) => originalValue === "" ? undefined : value),
-    upload: yup.mixed<File>().nullable().required("Insira o comprovante").test("fileSize", "O arquivo é muito grande", (value) => {
+    upload: yup.mixed<File>().nullable().optional().test("fileSize", "O arquivo é muito grande", (value) => {
         return value ? value.size <= (5 * 1024 * 1024) : true
     })
 })
@@ -28,7 +28,7 @@ type FormData = {
     name: string
     category: string
     value: number
-    upload: File | null
+    upload?: File | null
 }
 
 export function Refund() {
@@ -50,11 +50,11 @@ export function Refund() {
     const uploadValue = watch("upload")
 
     function onSubmit(data: FormData) {
-        navigate("/confirm", { state: { fromSubmit: true } })
-
         if (params.id) {
-            navigate(-1)
+            return navigate(-1)
         }
+
+        navigate("/confirm", { state: { fromSubmit: true } })
     }
 
     return (
@@ -108,38 +108,39 @@ export function Refund() {
             </div>
 
             {
-                params.id && (
-                    <a href={`${uploadValue && URL.createObjectURL(uploadValue)}`} target="_blank" rel="noopener noreferrer" className="text-green-100 text-sm flex flex-col justify-center items-center gap-2">
+                params.id ? (
+                    <a href={`${uploadValue && URL.createObjectURL(uploadValue)}`} target="_blank" rel="noopener noreferrer" className="text-green-100 text-sm flex justify-center items-center gap-2 my-6">
                         <img src={fileSvg} alt="Ícone de arquivo" />
                         Visualizar comprovante
                     </a>
+                ) : (
+                    <div>
+                        <Controller
+                            name="upload"
+                            control={control}
+                            render={({ field: { onChange } }) => (
+                                <Upload
+                                    filename={uploadValue ? uploadValue.name : undefined}
+                                    disabled={!!params.id}
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0] ?? null
+
+                                        onChange(file)
+                                    }}
+                                />
+                            )}
+                        />
+
+                        {errors.upload?.message && <span className="text-red-400 text-sm">{errors.upload.message}</span>}
+                    </div>
                 )
             }
 
-            <div>
-                <Controller
-                    name="upload"
-                    control={control}
-                    render={({ field: { onChange } }) => (
-                        <Upload
-                            filename={uploadValue ? uploadValue.name : undefined}
-                            disabled={!!params.id}
-                            onChange={(e) => {
-                                const file = e.target.files?.[0] ?? null
-
-                                onChange(file)
-                            }}
-                        />
-                    )}
-                />
-
-                {errors.upload?.message && <span className="text-red-400 text-sm">{errors.upload.message}</span>}
-            </div>
 
             <Button type="submit" isLoading={isLoading}>
                 {
                     params.id ? "Voltar" : "Enviar"
-                }                
+                }
             </Button>
         </form>
     )

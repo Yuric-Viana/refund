@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router"
+import { useNavigate, useParams } from "react-router"
 
 import { Controller, useForm } from "react-hook-form"
 
@@ -12,6 +12,8 @@ import { Button } from "../components/Button"
 
 import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from "yup"
+
+import fileSvg from "../assets/file.svg"
 
 const schema: yup.ObjectSchema<FormData> = yup.object({
     name: yup.string().required("Nome é obrigatório."),
@@ -31,6 +33,7 @@ type FormData = {
 
 export function Refund() {
     const [isLoading, setIsLoading] = useState(false)
+    const params = useParams<{ id: string }>()
 
     const { control, watch, handleSubmit, formState: { errors } } = useForm<FormData>({
         defaultValues: {
@@ -48,6 +51,10 @@ export function Refund() {
 
     function onSubmit(data: FormData) {
         navigate("/confirm", { state: { fromSubmit: true } })
+
+        if (params.id) {
+            navigate(-1)
+        }
     }
 
     return (
@@ -61,7 +68,7 @@ export function Refund() {
                 <Controller
                     control={control}
                     name="name"
-                    render={({ field }) => <Input legend="Nome da Solicitação"{...field} />}
+                    render={({ field }) => <Input legend="Nome da Solicitação" {...field} disabled={!!params.id} />}
                 />
 
                 {errors.name?.message && <span className="text-red-400 text-sm">{errors.name.message}</span>}
@@ -74,7 +81,7 @@ export function Refund() {
                         name="category"
                         control={control}
                         render={({ field }) => (
-                            <Select legend="Categoria" {...field} >
+                            <Select legend="Categoria" {...field} disabled={!!params.id}>
                                 {
                                     CATEGORIES_KEYS.map((category) => (
                                         <option key={category} value={category}>
@@ -93,12 +100,21 @@ export function Refund() {
                     <Controller
                         name="value"
                         control={control}
-                        render={({ field }) => <Input legend="Valor" {...field} />}
+                        render={({ field }) => <Input legend="Valor" {...field} disabled={!!params.id} />}
                     />
 
                     {errors.value?.message && <span className="text-red-400 text-sm">{errors.value.message}</span>}
                 </div>
             </div>
+
+            {
+                params.id && (
+                    <a href={`${uploadValue && URL.createObjectURL(uploadValue)}`} target="_blank" rel="noopener noreferrer" className="text-green-100 text-sm flex flex-col justify-center items-center gap-2">
+                        <img src={fileSvg} alt="Ícone de arquivo" />
+                        Visualizar comprovante
+                    </a>
+                )
+            }
 
             <div>
                 <Controller
@@ -107,6 +123,7 @@ export function Refund() {
                     render={({ field: { onChange } }) => (
                         <Upload
                             filename={uploadValue ? uploadValue.name : undefined}
+                            disabled={!!params.id}
                             onChange={(e) => {
                                 const file = e.target.files?.[0] ?? null
 
@@ -120,7 +137,9 @@ export function Refund() {
             </div>
 
             <Button type="submit" isLoading={isLoading}>
-                Enviar
+                {
+                    params.id ? "Voltar" : "Enviar"
+                }                
             </Button>
         </form>
     )

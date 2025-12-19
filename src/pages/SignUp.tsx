@@ -2,8 +2,8 @@ import { Controller, useForm } from "react-hook-form"
 import { Input } from "../components/Input"
 import { Button } from "../components/Button"
 
-import { yupResolver } from "@hookform/resolvers/yup"
-import * as yup from "yup"
+import { z, ZodError } from "zod"
+import { zodResolver } from "@hookform/resolvers/zod"
 
 import { useNavigate } from "react-router"
 
@@ -20,13 +20,14 @@ type FormData = {
     passwordConfirm: string
 }
 
-const signUpSchema = yup.object({
-    email: yup.string().email().required("E-mail é obrigatório."),
-    name: yup.string().min(3, "Nome é obrigatório").required(),
-    password: yup.string().required("Senha é obrigatória").min(6, "A senha deve ter no mínimo 6 caracteres."),
-    passwordConfirm: yup.string().required("Confirmação de senha é obrigatória")
-        .oneOf([yup.ref('password')], 'As senhas devem ser iguais')
-        .required('Confirmação de senha é obrigatória')
+const signUpSchema = z.object({
+    email: z.string().email(),
+    name: z.string().min(3, "Nome é obrigatório"),
+    password: z.string().min(6, "A senha deve ter no mínimo 6 caracteres."),
+    passwordConfirm: z.string()
+}).refine((data) => data.password === data.passwordConfirm, {
+    message: "As senhas não coincidem.",
+    path: ["passwordConfirm"]
 })
 
 export function SignUp() {
@@ -41,7 +42,7 @@ export function SignUp() {
             password: "",
             passwordConfirm: "",
         },
-        resolver: yupResolver(signUpSchema)
+        resolver: zodResolver(signUpSchema)
     })
 
     async function onSubmit(data: FormData) {
@@ -63,8 +64,8 @@ export function SignUp() {
                 alert(error.response?.data.message)
             }
 
-            if (error instanceof yup.ValidationError) {
-                alert(error.inner[0].message)
+            if (error instanceof ZodError) {
+                alert(error.issues[0].message)
             }
 
             alert("Erro ao cadastrar usuário.")

@@ -1,8 +1,9 @@
 import { useNavigate, useParams } from "react-router"
-
 import { Controller, useForm } from "react-hook-form"
 
 import { CATEGORIES_KEYS, CATEGORIES } from "../utils/categories"
+
+import { AxiosError } from "axios"
 
 import { Input } from "../components/Input"
 import { Select } from "../components/Select"
@@ -10,50 +11,85 @@ import { useState } from "react"
 import { Upload } from "../components/Upload"
 import { Button } from "../components/Button"
 
+import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 
-import { zodResolver } from "@hookform/resolvers/zod"
+import { api } from "../services/api"
 
 import fileSvg from "../assets/file.svg"
 
-const schema = z.object({
-    name: z.string().min(2, "Nome é obrigatório."),
-    category: z.string(),
-    value: z.number().positive("O valor deve ser positivo."),
-    upload: z.any().nullable()
+const refundSchema = z.object({
+    name: z.string().min(3, "Nome da solicitação é obrigatório."),
+    category: z.string().min(1, "Categoria é obrigatória."),
+    amount: z
+        .preprocess((value) => {
+            if (typeof value === "string") {
+                return Number(value.replace(",", "."))
+            }
+
+            return value
+        },
+            z.coerce.number().positive("O valor deve ser maior que zero.")
+        ),
 })
 
-type FormData = {
-    name: string
-    category: string
-    value: number
-    upload: File | null
-}
+type FormInput = z.input<typeof refundSchema>
+type FormOutput = z.output<typeof refundSchema>
 
 export function Refund() {
     const [isLoading, setIsLoading] = useState(false)
+    const [file, setFile] = useState<File | null>(null)
+
     const params = useParams<{ id: string }>()
 
-    const { control, watch, handleSubmit, formState: { errors } } = useForm<FormData>({
+    const { control, watch, handleSubmit, formState: { errors } } = useForm<FormInput>({
         defaultValues: {
             name: "",
             category: "",
-            value: 0,
-            upload: null
+            amount: "",
         },
-        resolver: zodResolver(schema)
+        resolver: zodResolver(refundSchema)
     })
 
     const navigate = useNavigate()
 
-    const uploadValue = watch("upload")
-
-    function onSubmit(data: FormData) {
+    async function onSubmit(data: FormInput) {
         if (params.id) {
             return navigate(-1)
         }
 
-        navigate("/confirm", { state: { fromSubmit: true } })
+        try {
+            setIsLoading(true)
+
+            if (!file) {
+                return alert("Comprovante é obrigatório.")
+            }
+
+            const fileUploadForm = new FormData()
+            fileUploadForm.append("file", file)
+
+            const response = await api.post("/uploads", fileUploadForm)
+
+            const parsed: FormOutput = refundSchema.parse(data)
+
+            await api.post("/refunds/create-refunds", { ...parsed, filename: response.data })
+
+            navigate("/confirm", { state: { fromSubmit: true } })
+
+        } catch (error) {
+            console.log(error);
+
+            if (error instanceof AxiosError) {
+                return alert(error.response?.data.message)
+            }
+
+            if (error instanceof z.ZodError) {
+                return alert("Erro de validação")
+            }
+
+        } finally {
+            setIsLoading(false)
+        }
     }
 
     return (
@@ -97,40 +133,27 @@ export function Refund() {
 
                 <div>
                     <Controller
-                        name="value"
+                        name="amount"
                         control={control}
-                        render={({ field }) => <Input legend="Valor" {...field} disabled={!!params.id} />}
+                        render={({ field }) => <Input legend="Valor" {...field} value={typeof field.value === "number" || typeof field.value === "string" ? field.value : ""} disabled={!!params.id} />}
                     />
 
-                    {errors.value?.message && <span className="text-red-400 text-sm">{errors.value.message}</span>}
+                    {errors.amount?.message && <span className="text-red-400 text-sm">{errors.amount.message}</span>}
                 </div>
             </div>
 
             {
                 params.id ? (
-                    <a href={`${uploadValue && URL.createObjectURL(uploadValue)}`} target="_blank" rel="noopener noreferrer" className="text-green-100 text-sm flex justify-center items-center gap-2 my-6">
+                    <a href={`${file}`} target="_blank" rel="noopener noreferrer" className="text-green-100 text-sm flex justify-center items-center gap-2 my-6">
                         <img src={fileSvg} alt="Ícone de arquivo" />
                         Visualizar comprovante
                     </a>
                 ) : (
                     <div>
-                        <Controller
-                            name="upload"
-                            control={control}
-                            render={({ field: { onChange } }) => (
-                                <Upload
-                                    filename={uploadValue ? uploadValue.name : undefined}
-                                    disabled={!!params.id}
-                                    onChange={(e) => {
-                                        const file = e.target.files?.[0] ?? null
-
-                                        onChange(file)
-                                    }}
-                                />
-                            )}
+                        <Upload
+                            filename={file && file.name}
+                            onChange={(e) => e.target.files && setFile(e.target.files[0])}
                         />
-
-                        {errors.upload?.message && <span className="text-red-400 text-sm">{errors.upload.message}</span>}
                     </div>
                 )
             }

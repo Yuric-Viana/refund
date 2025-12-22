@@ -10,25 +10,24 @@ import { useState } from "react"
 import { Upload } from "../components/Upload"
 import { Button } from "../components/Button"
 
-import { yupResolver } from "@hookform/resolvers/yup"
-import * as yup from "yup"
+import { z } from "zod"
+
+import { zodResolver } from "@hookform/resolvers/zod"
 
 import fileSvg from "../assets/file.svg"
 
-const schema: yup.ObjectSchema<FormData> = yup.object({
-    name: yup.string().required("Nome é obrigatório."),
-    category: yup.string().required("Selecione uma categoria."),
-    value: yup.number().required().positive("O valor deve ser positivo.").transform((value, originalValue) => originalValue === "" ? undefined : value),
-    upload: yup.mixed<File>().nullable().optional().test("fileSize", "O arquivo é muito grande", (value) => {
-        return value ? value.size <= (5 * 1024 * 1024) : true
-    })
+const schema = z.object({
+    name: z.string().min(2, "Nome é obrigatório."),
+    category: z.string(),
+    value: z.number().positive("O valor deve ser positivo."),
+    upload: z.any().nullable()
 })
 
 type FormData = {
     name: string
     category: string
     value: number
-    upload?: File | null
+    upload: File | null
 }
 
 export function Refund() {
@@ -42,7 +41,7 @@ export function Refund() {
             value: 0,
             upload: null
         },
-        resolver: yupResolver(schema)
+        resolver: zodResolver(schema)
     })
 
     const navigate = useNavigate()

@@ -2,8 +2,9 @@ import { Controller, useForm } from "react-hook-form";
 
 import searchSvg from "../assets/search.svg"
 
-import { yupResolver } from "@hookform/resolvers/yup";
-import * as yup from "yup"
+import { z } from "zod";
+
+import { zodResolver } from "@hookform/resolvers/zod";
 
 import { RefundItem, type RefundItemProps } from "../components/RefundItem";
 import { Pagination } from "../components/Pagination";
@@ -23,8 +24,8 @@ const REFUND_EXAMPLE = {
     categoryIcon: CATEGORIES["food"].icon
 }
 
-const schema = yup.object({
-    name: yup.string().trim().min(3).required()
+const schema = z.object({
+    name: z.string().min(2, "Nome é obrigatório.")
 })
 
 type FormData = {
@@ -41,7 +42,7 @@ export function Dashboard() {
             defaultValues: {
                 name: ""
             },
-            resolver: yupResolver(schema)
+            resolver: zodResolver(schema)
         })
 
     function fetchRefund(data: FormData) {

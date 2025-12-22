@@ -1,57 +1,71 @@
-import { useState } from "react"
+import { useActionState } from "react"
 
-import { Controller, useForm } from "react-hook-form"
 import { Input } from "../components/Input"
 import { Button } from "../components/Button"
 
-import { yupResolver } from "@hookform/resolvers/yup"
-import * as yup from "yup"
+import { api } from "../services/api"
+import { AxiosError } from "axios"
 
-type FormData = {
-    email: string
-    password: string
-}
+import { z, ZodError } from "zod"
 
-const schema = yup.object({
-    email: yup.string().email("Insira um e-mail válido.").required(),
-    password: yup.string().required()
+import { useAuth } from "../hooks/useAuth"
+
+const signInSchema = z.object({
+    email: z.string().email({ message: "O e-mail e/ou senha estão iconrretos." }),
+    password: z.string().trim().min(6, { message: "O e-mail e/ou senha estão iconrretos." }),
 })
 
 export function SignIn() {
-    const [isLoading, setIsLoading] = useState(false)
+    const [state, formAction, isLoading] = useActionState(signIn, null)
 
-    const { control, handleSubmit } = useForm<FormData>({
-        defaultValues: {
-            email: "",
-            password: ""
-        },
-        resolver: yupResolver(schema)
-    })
+    const auth = useAuth()
 
-    function onSubmit(data: FormData) {
-        console.log(data.email, data.password);
+    async function signIn(prevState: any, formData: FormData) {
+        try {
+            const data = signInSchema.parse({
+                email: formData.get("email"),
+                password: formData.get("password"),
+            })
+
+            const response = await api.post("/sessions", data)
+
+            auth.save(response.data)
+
+
+        } catch (error) {
+            if (error instanceof ZodError) {
+                return { message: error.issues[0].message }
+            }
+
+            if (error instanceof AxiosError) {
+                return { message: error.response?.data.message }
+            }
+
+            return { message: "Erro ao tentar entrar na aplicação. Tente novamente mais tarde." }
+        }
     }
 
     return (
-        <form className="w-full flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
-            <Controller
-                name="email"
-                control={control}
-                render={({ field }) => <Input legend="E-mail" placeholder="seu@email.com" {...field} />}
-            />
+        <form className="w-full flex flex-col gap-4" action={formAction}>
+            <Input name="email" legend="E-mail" placeholder="seu@email.com" />
 
-            <Controller
-                name="password"
-                control={control}
-                render={({ field }) => <Input type="password" placeholder="123456" legend="Senha" {...field} />}
-            />
+            <Input name="password" type="password" placeholder="123456" legend="Senha" />
 
-            <Button type="submit" isLoading={isLoading} >Entrar</Button>
+            {
+                <span className="text-red-600 text-sm text-center my-4">
+                    {state?.message}
+                </span>
+            }
+
+            <Button type="submit" isLoading={isLoading}>Entrar</Button>
+
 
             <a
                 href="/signup"
                 className="font-semibold text-gray-100 mt-10 mb-4 text-sm text-center hover:text-green-800 transition ease-linear"
-            >Criar conta</a>
-        </form>
+            >
+                Criar conta
+            </a>
+        </form >
     )
 }

@@ -1,5 +1,12 @@
 import { Routes } from "./routes"
 
+import { AuthProvider } from "./contexts/AuthContext"
+
 export default function App() {
-  return <Routes />  
+  return (
+    <AuthProvider>
+      <Routes />
+    </AuthProvider>
+  )
+
 }

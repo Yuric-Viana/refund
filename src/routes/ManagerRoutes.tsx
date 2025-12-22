@@ -14,8 +14,7 @@ export function ManagerRoutes() {
                 <Route path="/refund/:id" element={<Refund />} />
             </Route>
 
-
-            <Route path="*" element={<Dashboard />} />
+            <Route path="*" element={<NotFound />} />
         </Routes>
 
 

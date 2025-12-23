@@ -7,16 +7,17 @@ import { AxiosError } from "axios"
 
 import { Input } from "../components/Input"
 import { Select } from "../components/Select"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Upload } from "../components/Upload"
 import { Button } from "../components/Button"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import { set, z } from "zod"
 
 import { api } from "../services/api"
 
 import fileSvg from "../assets/file.svg"
+import { fi } from "zod/locales"
 
 const refundSchema = z.object({
     name: z.string().min(3, "Nome da solicitação é obrigatório."),
@@ -39,10 +40,11 @@ type FormOutput = z.output<typeof refundSchema>
 export function Refund() {
     const [isLoading, setIsLoading] = useState(false)
     const [file, setFile] = useState<File | null>(null)
+    const [fileURL, setFileURL] = useState<string | null>(null)
 
     const params = useParams<{ id: string }>()
 
-    const { control, watch, handleSubmit, formState: { errors } } = useForm<FormInput>({
+    const { control, handleSubmit, formState: { errors }, setValue } = useForm<FormInput>({
         defaultValues: {
             name: "",
             category: "",
@@ -91,6 +93,32 @@ export function Refund() {
             setIsLoading(false)
         }
     }
+
+    async function fetchRefundDetails() {
+        try {
+            const { data } = await api.get(`/refunds/${params.id}`)
+
+            setValue("name", data.name)
+            setValue("category", data.category)
+            setValue("amount", String(data.amount))   
+            setFileURL(data.filename)
+
+        } catch (error) {
+            console.log(error);
+            
+            if (error instanceof AxiosError) {
+                return alert(error.response?.data.message)
+            }
+        }
+    }
+
+
+    useEffect(() => {
+        if (params.id) {
+            fetchRefundDetails()
+        }
+
+    }, [params.id])
 
     return (
         <form onSubmit={handleSubmit(onSubmit)} className="w-full bg-gray-500 rounded-xl p-10 gap-6 flex flex-col lg:min-w-[512px]">
@@ -143,8 +171,8 @@ export function Refund() {
             </div>
 
             {
-                params.id ? (
-                    <a href={`${file}`} target="_blank" rel="noopener noreferrer" className="text-green-100 text-sm flex justify-center items-center gap-2 my-6">
+                params.id && fileURL ? (
+                    <a href={`http://localhost:3333/uploads/${fileURL}`} target="_blank" rel="noopener noreferrer" className="text-green-100 text-sm flex justify-center items-center gap-2 my-6">
                         <img src={fileSvg} alt="Ícone de arquivo" />
                         Visualizar comprovante
                     </a>

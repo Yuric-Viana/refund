@@ -1,7 +1,7 @@
 export type RefundItemProps = {
     id: string
     name: string
-    category: string
+    description: string
     amount: string
     categoryIcon: string
 }
@@ -17,7 +17,7 @@ export function RefundItem({ data, ...rest }: Props) {
             
             <div className="flex flex-col flex-1">
                 <strong className="text-gray-100">{data.name}</strong>
-                <span className="text-gray-200">{data.category}</span>
+                <span className="text-gray-200">{data.description}</span>
             </div>
 
             <span className="flex gap-1 text-gray-100 items-center font-bold">
